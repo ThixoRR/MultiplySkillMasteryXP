@@ -1,0 +1,39 @@
+## Ignore Visual Studio / .NET temporary files and build outputs
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.env
+*.userprefs
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+**/[Bb]in/
+**/[Oo]bj/
+[Oo]ut/
+[Ll]og/
+[Ll]ogs/
+
+# IDE & editor caches
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+
+# NuGet / build artifacts
+*.nupkg
+*.snupkg
+*.binlog
+*.log
+*.pdb
+*.cache
+config.json

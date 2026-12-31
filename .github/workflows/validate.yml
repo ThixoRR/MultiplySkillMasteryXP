@@ -1,0 +1,92 @@
+name: Validate Mod Metadata & Translations
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest, version sync, and i18n keys
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import json
+          from pathlib import Path
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          errors = []
+
+          with open("manifest.json", encoding="utf-8") as f:
+              manifest = json.load(f)
+
+          for field in ("Name", "Author", "Version", "UniqueID", "EntryDll"):
+              if not manifest.get(field):
+                  errors.append(f"manifest.json missing or empty field: {field}")
+
+          csproj = ET.parse("MultiplySkillMasteryXP.csproj").getroot()
+          csproj_version = csproj.findtext(".//Version")
+          if csproj_version != manifest.get("Version"):
+              errors.append(
+                  f"Version mismatch: manifest.json={manifest.get('Version')} vs .csproj={csproj_version}"
+              )
+
+          with open("i18n/default.json", encoding="utf-8") as f:
+              default_i18n = json.load(f)
+
+          default_keys = set(default_i18n.keys())
+          placeholder_re = re.compile(r"\{\{[^}]+\}\}")
+          default_placeholders = {
+              k: sorted(placeholder_re.findall(v))
+              for k, v in default_i18n.items()
+              if isinstance(v, str)
+          }
+
+          for path in sorted(glob.glob("i18n/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+              keys = set(data.keys())
+              missing = sorted(default_keys - keys)
+              extra = sorted(keys - default_keys)
+              if missing:
+                  errors.append(f"{path} missing keys: {missing}")
+              if extra:
+                  errors.append(f"{path} extra keys: {extra}")
+              for k, v in data.items():
+                  if not isinstance(v, str) or not v.strip():
+                      errors.append(f"{path} has empty/non-string value for '{k}'")
+                  elif k in default_placeholders:
+                      found = sorted(placeholder_re.findall(v))
+                      if found != default_placeholders[k]:
+                          errors.append(
+                              f"{path} placeholder mismatch for '{k}': expected {default_placeholders[k]}, got {found}"
+                          )
+
+          referenced_keys = set()
+          for cs_path in sorted(Path(".").rglob("*.cs")):
+              if any(part in ("bin", "obj", ".git") for part in cs_path.parts):
+                  continue
+              text = cs_path.read_text(encoding="utf-8")
+              referenced_keys.update(re.findall(r'Translation\s*\.\s*Get\(\s*"([^"]+)"', text))
+
+          missing_in_default = sorted(referenced_keys - default_keys)
+          if missing_in_default:
+              errors.append(f"Keys referenced in C# missing from i18n/default.json: {missing_in_default}")
+
+          unused_keys = sorted(default_keys - referenced_keys)
+          if unused_keys:
+              errors.append(f"Unused keys in i18n/default.json: {unused_keys}")
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: manifest v{manifest['Version']}, {len(glob.glob('i18n/*.json'))} i18n files, {len(default_keys)} keys verified.")
+          EOF

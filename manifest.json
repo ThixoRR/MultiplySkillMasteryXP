@@ -1,0 +1,13 @@
+{
+  "Name": "Multiply Skill & Mastery XP",
+  "Author": "ThixoRR",
+  "Version": "1.0.0",
+  "Description": "Multiplies experience gained for skills and Mastery (x0.25 to x10, global, per skill, or year progression via GMCM), with fractional XP tracking, Skills tab XP progress bars and tooltips, optional skill book support, and Multiplayer Co-op sync.",
+  "UniqueID": "ThixoRR.MultiplySkillMasteryXP",
+  "EntryDll": "MultiplySkillMasteryXP.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [
+    "Nexus:58254",
+    "GitHub:ThixoRR/MultiplySkillMasteryXP"
+  ]
+}
